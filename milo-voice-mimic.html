@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Milo the cat listens to you and plays your voice back in a funny squeaky or grumbly voice.">
+<meta name="theme-color" content="#1b1330">
+<title>Milo — Voice Mimic Studio</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap');
+
+  :root{
+    --bg-deep:#1b1330;
+    --bg-deep-2:#251a42;
+    --spotlight:#fff3d6;
+    --gold:#ffc857;
+    --gold-dark:#d99e2b;
+    --fur:#ffe4b8;
+    --fur-shadow:#f0c88a;
+    --stripe:#e2793a;
+    --ear-pink:#ff9aa8;
+    --nose:#d9536b;
+    --ink:#2b2140;
+    --card-bg:#2a1f47;
+    --card-edge:#3a2c5c;
+    --mic-idle:#ffc857;
+    --mic-record:#ef4b5f;
+    --mic-play:#8f6bff;
+    --text-cream:#fff6e8;
+    --text-muted:#bfb0dc;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Nunito',sans-serif;
+    color:var(--text-cream);
+    background:
+      radial-gradient(ellipse 700px 500px at 50% 8%, var(--spotlight) 0%, rgba(255,243,214,0.12) 32%, transparent 60%),
+      radial-gradient(ellipse 900px 700px at 50% 100%, var(--bg-deep-2) 0%, var(--bg-deep) 60%),
+      var(--bg-deep);
+    overflow-x:hidden;
+    padding:28px 16px 40px;
+  }
+
+  .stage{
+    width:100%;
+    max-width:420px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+
+  .eyebrow{
+    font-size:12px;
+    font-weight:800;
+    letter-spacing:0.22em;
+    color:var(--gold);
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  h1{
+    font-family:'Fredoka',sans-serif;
+    font-weight:700;
+    font-size:clamp(28px,7vw,36px);
+    margin:0 0 6px;
+    text-align:center;
+    color:var(--text-cream);
+  }
+  .sub{
+    font-size:14px;
+    color:var(--text-muted);
+    text-align:center;
+    max-width:320px;
+    margin:0 0 22px;
+    line-height:1.5;
+  }
+
+  .card{
+    position:relative;
+    width:100%;
+    background:linear-gradient(160deg,var(--card-bg),var(--bg-deep-2));
+    border:1px solid var(--card-edge);
+    border-radius:32px;
+    padding:22px 18px 26px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+
+  .top-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 4px 10px;
+  }
+  .rec-indicator{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-family:'Nunito',sans-serif;
+    font-weight:800;
+    font-size:11px;
+    letter-spacing:0.12em;
+    color:var(--text-muted);
+  }
+  .rec-dot{
+    width:8px;height:8px;border-radius:50%;
+    background:#5c4f80;
+    transition:background 0.2s ease;
+  }
+  .rec-dot.live{ background:var(--mic-record); animation:pulseDot 1s ease-in-out infinite; }
+  @keyframes pulseDot{ 0%,100%{opacity:1;} 50%{opacity:0.35;} }
+
+  /* retro VU meter */
+  .vu{ width:74px; }
+  .vu-face{ display:block; }
+  .needle{ transform-origin:50px 46px; transition:none; }
+
+  .cat-wrap{
+    display:flex;
+    justify-content:center;
+    padding:6px 0 4px;
+  }
+  #catGroup{
+    transform-origin:160px 190px;
+    animation:breathe 3.6s ease-in-out infinite;
+    cursor:pointer;
+  }
+  @media (prefers-reduced-motion: reduce){
+    #catGroup{ animation:none; }
+  }
+  @keyframes breathe{
+    0%,100%{ transform:scale(1) translateY(0); }
+    50%{ transform:scale(1.015) translateY(-2px); }
+  }
+  #catGroup.boop{ animation:boop 0.45s ease; }
+  @keyframes boop{
+    0%{ transform:scale(1) rotate(0deg); }
+    30%{ transform:scale(1.06) rotate(-3deg); }
+    60%{ transform:scale(0.97) rotate(2deg); }
+    100%{ transform:scale(1) rotate(0deg); }
+  }
+
+  .eye{ transform-box:fill-box; transform-origin:center; }
+  .eye.blink{ animation:blinkAnim 0.26s ease; }
+  @keyframes blinkAnim{
+    0%{ transform:scaleY(1); }
+    45%{ transform:scaleY(0.08); }
+    100%{ transform:scaleY(1); }
+  }
+
+  .ear{ transform-box:fill-box; transform-origin:bottom center; transition:transform 0.25s ease; }
+  #catGroup.boop .ear-left{ transform:rotate(-8deg); }
+  #catGroup.boop .ear-right{ transform:rotate(8deg); }
+
+  .hint{
+    text-align:center;
+    font-size:13px;
+    font-weight:700;
+    color:var(--gold);
+    min-height:18px;
+    margin:6px 0 2px;
+  }
+
+  .status{
+    text-align:center;
+    font-family:'Fredoka',sans-serif;
+    font-size:17px;
+    font-weight:600;
+    color:var(--text-cream);
+    margin:2px 0 16px;
+    min-height:24px;
+  }
+
+  .voice-modes{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+    margin-bottom:18px;
+  }
+  .mode-btn{
+    font-family:'Nunito',sans-serif;
+    font-weight:800;
+    font-size:13px;
+    color:var(--text-muted);
+    background:rgba(255,255,255,0.04);
+    border:1.5px solid var(--card-edge);
+    padding:8px 14px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:all 0.15s ease;
+  }
+  .mode-btn:hover{ border-color:var(--gold-dark); }
+  .mode-btn.active{
+    background:var(--gold);
+    border-color:var(--gold);
+    color:var(--ink);
+  }
+
+  .mic-btn{
+    display:block;
+    margin:0 auto;
+    width:120px;
+    height:120px;
+    border-radius:50%;
+    border:none;
+    background:radial-gradient(circle at 35% 30%, #ffe6a3, var(--mic-idle) 60%, var(--gold-dark) 100%);
+    box-shadow:0 14px 28px -8px rgba(255,200,87,0.55), inset 0 -6px 10px rgba(0,0,0,0.18);
+    font-family:'Fredoka',sans-serif;
+    font-weight:600;
+    font-size:15px;
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    line-height:1.25;
+    cursor:pointer;
+    touch-action:none;
+    user-select:none;
+    -webkit-user-select:none;
+    transition:background 0.2s ease, transform 0.08s ease, box-shadow 0.2s ease;
+  }
+  .mic-btn:active{ transform:scale(0.96); }
+  .mic-btn:focus-visible{ outline:3px solid var(--text-cream); outline-offset:4px; }
+  .mic-btn.recording{
+    background:radial-gradient(circle at 35% 30%, #ff8b98, var(--mic-record) 60%, #c22e42 100%);
+    box-shadow:0 14px 28px -8px rgba(239,75,95,0.6), inset 0 -6px 10px rgba(0,0,0,0.2);
+    color:#fff;
+  }
+  .mic-btn.playing{
+    background:radial-gradient(circle at 35% 30%, #cdbcff, var(--mic-play) 60%, #6a48d6 100%);
+    box-shadow:0 14px 28px -8px rgba(143,107,255,0.6), inset 0 -6px 10px rgba(0,0,0,0.2);
+    color:#fff;
+    cursor:default;
+  }
+  .mic-btn:disabled{ cursor:default; }
+
+  /* ABC learning grid */
+  .abc-section{ margin-top:24px; }
+  .abc-title{
+    text-align:center;
+    font-family:'Fredoka',sans-serif;
+    font-weight:600;
+    font-size:14px;
+    color:var(--text-muted);
+    margin:0 0 12px;
+  }
+  .abc-grid{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:6px;
+  }
+  .abc-btn{
+    aspect-ratio:1/1;
+    border:1.5px solid var(--card-edge);
+    background:rgba(255,255,255,0.04);
+    color:var(--text-cream);
+    font-family:'Fredoka',sans-serif;
+    font-weight:600;
+    font-size:16px;
+    border-radius:12px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:transform 0.1s ease, background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+  .abc-btn:hover{ border-color:var(--gold-dark); }
+  .abc-btn:focus-visible{ outline:2px solid var(--text-cream); outline-offset:2px; }
+  .abc-btn.speaking{
+    background:var(--gold);
+    border-color:var(--gold);
+    color:var(--ink);
+    transform:scale(0.92);
+  }
+
+  .footnote{
+    text-align:center;
+    font-size:11.5px;
+    color:var(--text-muted);
+    margin-top:16px;
+    opacity:0.75;
+  }
+
+  /* permission overlay */
+  .gate{
+    position:absolute;
+    inset:0;
+    border-radius:32px;
+    background:linear-gradient(160deg,var(--card-bg),var(--bg-deep-2));
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:30px 24px;
+    gap:14px;
+  }
+  .gate-emoji{ font-size:44px; }
+  .gate h2{
+    font-family:'Fredoka',sans-serif;
+    font-size:20px;
+    margin:0;
+    color:var(--text-cream);
+  }
+  .gate p{
+    font-size:13.5px;
+    color:var(--text-muted);
+    max-width:280px;
+    margin:0;
+    line-height:1.5;
+  }
+  .wake-btn{
+    margin-top:6px;
+    font-family:'Fredoka',sans-serif;
+    font-weight:600;
+    font-size:15px;
+    color:var(--ink);
+    background:var(--gold);
+    border:none;
+    padding:14px 28px;
+    border-radius:999px;
+    cursor:pointer;
+    box-shadow:0 10px 22px -8px rgba(255,200,87,0.6);
+  }
+  .wake-btn:hover{ background:#ffd06e; }
+  .gate.error .gate-emoji{ filter:grayscale(0.3); }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="eyebrow">Voice Mimic Studio</div>
+  <h1>Milo Hears Everything</h1>
+  <p class="sub">Press and hold the button, say something, then let go — Milo will play it back in his own funny voice.</p>
+
+  <div class="card" id="card">
+
+    <div class="gate" id="gate">
+      <div class="gate-emoji">👋</div>
+      <h2>Wake Milo up</h2>
+      <p>Milo needs to borrow your microphone to hear you. Nothing you say is saved — it only plays back once, right here.</p>
+      <button class="wake-btn" id="wakeBtn">Wake Up Milo</button>
+    </div>
+
+    <div id="mainUI" class="hidden">
+      <div class="top-row">
+        <div class="rec-indicator"><span class="rec-dot" id="recDot"></span>REC</div>
+        <svg class="vu" viewBox="0 0 100 60">
+          <path d="M8,50 A42,42 0 0 1 92,50" fill="none" stroke="#4a3c72" stroke-width="6" stroke-linecap="round"/>
+          <path d="M8,50 A42,42 0 0 1 92,50" fill="none" stroke="var(--gold)" stroke-width="6" stroke-linecap="round" stroke-dasharray="4 9"/>
+          <g class="needle" id="needle">
+            <line x1="50" y1="46" x2="50" y2="12" stroke="var(--mic-record)" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="50" cy="46" r="4.5" fill="var(--gold)"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="cat-wrap">
+        <svg viewBox="0 0 320 320" width="240" height="240" id="catSvg">
+          <g id="catGroup">
+            <!-- ears -->
+            <path class="ear ear-left" d="M55,98 L96,14 L130,106 Z" fill="var(--fur)"/>
+            <path d="M74,86 L98,36 L114,94 Z" fill="var(--ear-pink)"/>
+            <path class="ear ear-right" d="M265,98 L224,14 L190,106 Z" fill="var(--fur)"/>
+            <path d="M246,86 L222,36 L206,94 Z" fill="var(--ear-pink)"/>
+
+            <!-- head -->
+            <ellipse cx="160" cy="182" rx="128" ry="112" fill="var(--fur)"/>
+            <ellipse cx="160" cy="182" rx="128" ry="112" fill="none" stroke="var(--fur-shadow)" stroke-width="2" opacity="0.5"/>
+
+            <!-- stripes -->
+            <path d="M108,78 q10,24 2,48" stroke="var(--stripe)" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.85"/>
+            <path d="M212,78 q-10,24 -2,48" stroke="var(--stripe)" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.85"/>
+            <path d="M62,158 q22,8 20,34" stroke="var(--stripe)" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.7"/>
+            <path d="M258,158 q-22,8 -20,34" stroke="var(--stripe)" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.7"/>
+
+            <!-- blush -->
+            <ellipse cx="92" cy="202" rx="17" ry="9" fill="var(--ear-pink)" opacity="0.55"/>
+            <ellipse cx="228" cy="202" rx="17" ry="9" fill="var(--ear-pink)" opacity="0.55"/>
+
+            <!-- whiskers -->
+            <line x1="58" y1="188" x2="10" y2="180" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>
+            <line x1="58" y1="200" x2="8"  y2="204" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>
+            <line x1="262" y1="188" x2="310" y2="180" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>
+            <line x1="262" y1="200" x2="312" y2="204" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>
+
+            <!-- eyes -->
+            <g class="eye eye-left" id="eyeLeft">
+              <circle cx="118" cy="162" r="25" fill="#fff"/>
+              <circle class="pupil" cx="120" cy="164" r="12.5" fill="var(--ink)"/>
+              <circle cx="126" cy="157" r="4" fill="#fff"/>
+            </g>
+            <g class="eye eye-right" id="eyeRight">
+              <circle cx="202" cy="162" r="25" fill="#fff"/>
+              <circle class="pupil" cx="204" cy="164" r="12.5" fill="var(--ink)"/>
+              <circle cx="210" cy="157" r="4" fill="#fff"/>
+            </g>
+
+            <!-- nose -->
+            <path d="M160,196 l-10,10 l20,0 Z" fill="var(--nose)"/>
+
+            <!-- mouth -->
+            <g id="mouthGroup" transform="translate(160,218)">
+              <path id="mouthCurve" d="M-24,0 Q0,11 24,0" stroke="#5b3a29" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+              <ellipse id="mouthOpen" cx="0" cy="10" rx="21" ry="2" fill="#6e2b2b" opacity="0"/>
+              <ellipse id="tongue" cx="0" cy="16" rx="9" ry="1.5" fill="#ff9aa8" opacity="0"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="hint" id="hint">&nbsp;</div>
+      <div class="status" id="status">Tap and hold to talk to Milo</div>
+
+      <div class="voice-modes">
+        <button class="mode-btn active" id="modeNormal" type="button">🙂 Just Me</button>
+        <button class="mode-btn" id="modeSqueaky" type="button">🐿️ Squeaky</button>
+        <button class="mode-btn" id="modeGrumbly" type="button">👹 Grumbly</button>
+      </div>
+
+      <button class="mic-btn" id="micBtn" aria-label="Hold to talk to Milo">Hold to<br>Talk</button>
+
+      <div class="abc-section">
+        <p class="abc-title">Tap a letter — Milo will say it! 🔤</p>
+        <div class="abc-grid" id="abcGrid"></div>
+      </div>
+
+      <div class="footnote">Nothing is recorded or saved — Milo only remembers your voice for a few seconds.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const gate = document.getElementById('gate');
+  const mainUI = document.getElementById('mainUI');
+  const wakeBtn = document.getElementById('wakeBtn');
+  const micBtn = document.getElementById('micBtn');
+  const statusEl = document.getElementById('status');
+  const hintEl = document.getElementById('hint');
+  const recDot = document.getElementById('recDot');
+  const needle = document.getElementById('needle');
+  const mouthCurve = document.getElementById('mouthCurve');
+  const mouthOpen = document.getElementById('mouthOpen');
+  const tongue = document.getElementById('tongue');
+  const catGroup = document.getElementById('catGroup');
+  const eyeLeft = document.getElementById('eyeLeft');
+  const eyeRight = document.getElementById('eyeRight');
+  const modeNormal = document.getElementById('modeNormal');
+  const modeSqueaky = document.getElementById('modeSqueaky');
+  const modeGrumbly = document.getElementById('modeGrumbly');
+  const abcGrid = document.getElementById('abcGrid');
+
+  let audioCtx = null;
+  let stream = null;
+  let liveAnalyser = null;
+  let mediaRecorder = null;
+  let recordedChunks = [];
+  let recordStartTime = 0;
+
+  let activeAnalyser = null;
+  let activeDataArray = null;
+
+  let appState = 'idle'; // idle | recording | playing | speaking
+  let playbackRate = 1.0; // "just me" default — same pitch and pace as recorded
+  let voiceMode = 'normal';
+  let catSpeaking = false; // true while Milo speaks a letter (drives fake mouth flap)
+
+  modeNormal.addEventListener('click', () => setMode('normal'));
+  modeSqueaky.addEventListener('click', () => setMode('squeaky'));
+  modeGrumbly.addEventListener('click', () => setMode('grumbly'));
+  function setMode(mode){
+    voiceMode = mode;
+    if (mode === 'squeaky') playbackRate = 1.3;
+    else if (mode === 'grumbly') playbackRate = 0.78;
+    else playbackRate = 1.0; // normal
+    modeNormal.classList.toggle('active', mode === 'normal');
+    modeSqueaky.classList.toggle('active', mode === 'squeaky');
+    modeGrumbly.classList.toggle('active', mode === 'grumbly');
+  }
+
+  function setHint(text){
+    hintEl.textContent = text || '\u00A0';
+    if (text){ setTimeout(() => { if (hintEl.textContent === text) hintEl.textContent = '\u00A0'; }, 2200); }
+  }
+
+  // ---------- permission gate ----------
+  function messageForError(err){
+    const name = err && err.name;
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError'){
+      return 'Microphone access was blocked. Click the lock/info icon in your address bar &rarr; Site settings &rarr; Microphone &rarr; Allow, then try again.';
+    }
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError'){
+      return "No microphone was found. Make sure one is connected and enabled, then try again.";
+    }
+    if (name === 'NotReadableError' || name === 'TrackStartError'){
+      return 'Another app or tab seems to be using your microphone. Close it and try again.';
+    }
+    if (name === 'SecurityError' || name === 'NotSupportedError'){
+      return "This browser tab isn't letting the embedded window use the microphone. Try opening this page in a fresh browser tab (not an in-app or extension browser), then try again.";
+    }
+    return "Milo couldn't reach your microphone. Check your browser's permission settings and try again.";
+  }
+
+  function renderGateError(err){
+    gate.classList.add('error');
+    gate.innerHTML =
+      '<div class="gate-emoji">😿</div>' +
+      '<h2>Milo can\'t hear you</h2>' +
+      '<p id="gateMsg">' + messageForError(err) + '</p>' +
+      '<button class="wake-btn" id="retryBtn">Try Again</button>';
+    document.getElementById('retryBtn').addEventListener('click', attemptWake);
+  }
+
+  async function attemptWake(){
+    const btn = document.getElementById('wakeBtn') || document.getElementById('retryBtn');
+    btn.disabled = true;
+    const originalLabel = btn.textContent;
+    btn.textContent = 'Checking microphone…';
+    try {
+      await ensureAudioReady();
+      gate.classList.add('hidden');
+      mainUI.classList.remove('hidden');
+      startBlinking();
+      startFrameLoop();
+    } catch (err) {
+      renderGateError(err);
+    } finally {
+      if (document.body.contains(btn)){
+        btn.disabled = false;
+        btn.textContent = originalLabel;
+      }
+    }
+  }
+
+  wakeBtn.addEventListener('click', attemptWake);
+
+  async function ensureAudioReady(){
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    if (!stream){
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const micSource = audioCtx.createMediaStreamSource(stream);
+      liveAnalyser = audioCtx.createAnalyser();
+      liveAnalyser.fftSize = 512;
+      micSource.connect(liveAnalyser); // not connected to destination — avoids echo
+    }
+  }
+
+  // ---------- recording ----------
+  function pickMimeType(){
+    const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported){
+      for (const type of candidates){
+        if (MediaRecorder.isTypeSupported(type)) return type;
+      }
+    }
+    return '';
+  }
+
+  function startRecording(){
+    recordedChunks = [];
+    const mimeType = pickMimeType();
+    mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+    mediaRecorder.start();
+    recordStartTime = performance.now();
+    setState('recording');
+  }
+
+  function stopRecording(){
+    return new Promise((resolve) => {
+      mediaRecorder.onstop = () => resolve(new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' }));
+      mediaRecorder.stop();
+    });
+  }
+
+  async function playMimic(audioBuffer){
+    const source = audioCtx.createBufferSource();
+    source.buffer = audioBuffer;
+    source.playbackRate.value = playbackRate;
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
+    analyser.connect(audioCtx.destination);
+    activeAnalyser = analyser;
+    activeDataArray = new Uint8Array(analyser.fftSize);
+    setState('playing');
+    source.start();
+    source.onended = () => {
+      activeAnalyser = null;
+      setState('idle');
+    };
+  }
+
+  // ---------- button interaction ----------
+  micBtn.addEventListener('pointerdown', async (e) => {
+    e.preventDefault();
+    if (appState !== 'idle') return;
+    try { micBtn.setPointerCapture(e.pointerId); } catch(_) {}
+    activeAnalyser = liveAnalyser;
+    activeDataArray = new Uint8Array(liveAnalyser.fftSize);
+    startRecording();
+  });
+
+  micBtn.addEventListener('pointerup', onRelease);
+  micBtn.addEventListener('pointercancel', onRelease);
+
+  micBtn.addEventListener('keydown', (e) => {
+    if ((e.code === 'Space' || e.code === 'Enter') && appState === 'idle' && !e.repeat){
+      activeAnalyser = liveAnalyser;
+      activeDataArray = new Uint8Array(liveAnalyser.fftSize);
+      startRecording();
+    }
+  });
+  micBtn.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' || e.code === 'Enter') onRelease(e);
+  });
+
+  async function onRelease(){
+    if (appState !== 'recording') return;
+    const heldMs = performance.now() - recordStartTime;
+    const blob = await stopRecording();
+    activeAnalyser = null;
+
+    if (heldMs < 300){
+      setState('idle');
+      setHint('Hold it a little longer, then let go!');
+      return;
+    }
+    setState('thinking');
+    try {
+      const arrayBuffer = await blob.arrayBuffer();
+      const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+      playMimic(audioBuffer);
+    } catch (err){
+      setState('idle');
+      setHint("Milo didn't quite catch that — try again!");
+    }
+  }
+
+  function setState(next){
+    appState = next;
+    micBtn.classList.remove('recording','playing');
+    recDot.classList.remove('live');
+    if (next === 'recording'){
+      micBtn.classList.add('recording');
+      micBtn.innerHTML = 'Listening…<br>let go when done';
+      statusEl.textContent = 'Milo is listening…';
+      recDot.classList.add('live');
+    } else if (next === 'thinking'){
+      micBtn.disabled = true;
+      micBtn.innerHTML = 'One sec…';
+      statusEl.textContent = 'Milo is getting ready to mimic you…';
+    } else if (next === 'playing'){
+      micBtn.disabled = true;
+      micBtn.classList.add('playing');
+      micBtn.innerHTML = 'Milo is<br>talking!';
+      statusEl.textContent = 'Milo is mimicking you!';
+    } else {
+      micBtn.disabled = false;
+      micBtn.innerHTML = 'Hold to<br>Talk';
+      statusEl.textContent = 'Tap and hold to talk to Milo';
+    }
+  }
+
+  // ---------- ABC learning grid ----------
+  const ABC_WORDS = {
+    A:'Apple', B:'Ball', C:'Cat', D:'Dog', E:'Elephant', F:'Fish',
+    G:'Grapes', H:'Hat', I:'Igloo', J:'Jam', K:'Kite', L:'Lion',
+    M:'Monkey', N:'Nest', O:'Orange', P:'Penguin', Q:'Queen', R:'Rabbit',
+    S:'Sun', T:'Tiger', U:'Umbrella', V:'Violin', W:'Whale', X:'Xylophone',
+    Y:'Yo-yo', Z:'Zebra'
+  };
+
+  let speakEndTimer = null;
+
+  function buildAbcGrid(){
+    const letters = Object.keys(ABC_WORDS);
+    for (const letter of letters){
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'abc-btn';
+      btn.textContent = letter;
+      btn.setAttribute('aria-label', letter + ' for ' + ABC_WORDS[letter]);
+      btn.addEventListener('click', () => speakLetter(letter, btn));
+      abcGrid.appendChild(btn);
+    }
+  }
+
+  function speakLetter(letter, btn){
+    if (appState === 'recording' || appState === 'playing') return;
+    if (!('speechSynthesis' in window)){
+      setHint('This browser can\u2019t do letter sounds.');
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    if (speakEndTimer){ clearTimeout(speakEndTimer); speakEndTimer = null; }
+
+    document.querySelectorAll('.abc-btn.speaking').forEach(b => b.classList.remove('speaking'));
+    btn.classList.add('speaking');
+
+    const phrase = letter + '. ' + letter + ' for ' + ABC_WORDS[letter] + '.';
+    const utter = new SpeechSynthesisUtterance(phrase);
+    if (voiceMode === 'squeaky'){ utter.pitch = 1.9; utter.rate = 0.95; }
+    else if (voiceMode === 'grumbly'){ utter.pitch = 0.4; utter.rate = 0.85; }
+    else { utter.pitch = 1.0; utter.rate = 0.9; }
+    utter.volume = 1;
+
+    const startSpeak = () => {
+      appState = 'speaking';
+      catSpeaking = true;
+      statusEl.textContent = 'Milo says: ' + letter + ' for ' + ABC_WORDS[letter] + '!';
+    };
+    const endSpeak = () => {
+      catSpeaking = false;
+      btn.classList.remove('speaking');
+      mouthOpen.style.opacity = 0;
+      tongue.style.opacity = 0;
+      mouthCurve.style.opacity = 1;
+      if (appState === 'speaking') setState('idle');
+    };
+
+    utter.onstart = startSpeak;
+    utter.onend = endSpeak;
+    utter.onerror = endSpeak;
+    startSpeak(); // in case onstart is slow to fire
+    window.speechSynthesis.speak(utter);
+
+    // safety fallback in case onend never fires (some browsers)
+    speakEndTimer = setTimeout(endSpeak, Math.max(1800, phrase.length * 130));
+  }
+
+  buildAbcGrid();
+
+  // ---------- tap-to-react ----------
+  catGroup.addEventListener('click', () => {
+    if (catGroup.classList.contains('boop')) return;
+    catGroup.classList.add('boop');
+  });
+  catGroup.addEventListener('animationend', (e) => {
+    if (e.animationName === 'boop') catGroup.classList.remove('boop');
+  });
+
+  // ---------- blinking ----------
+  function startBlinking(){
+    scheduleBlink();
+  }
+  function scheduleBlink(){
+    const delay = 2200 + Math.random() * 3200;
+    setTimeout(() => {
+      eyeLeft.classList.add('blink');
+      eyeRight.classList.add('blink');
+      setTimeout(() => {
+        eyeLeft.classList.remove('blink');
+        eyeRight.classList.remove('blink');
+      }, 260);
+      scheduleBlink();
+    }, delay);
+  }
+
+  // ---------- animation loop: mouth + VU needle ----------
+  function getAmplitude(analyser, dataArray){
+    analyser.getByteTimeDomainData(dataArray);
+    let sum = 0;
+    for (let i = 0; i < dataArray.length; i++){
+      const v = (dataArray[i] - 128) / 128;
+      sum += v * v;
+    }
+    return Math.sqrt(sum / dataArray.length);
+  }
+
+  function startFrameLoop(){
+    function frame(){
+      let amp = 0;
+      if (activeAnalyser && activeDataArray){
+        amp = getAmplitude(activeAnalyser, activeDataArray);
+      } else if (catSpeaking){
+        // no analyser for speech synthesis — fake a lively talking motion
+        const t = performance.now();
+        amp = 0.06 + 0.09 * Math.abs(Math.sin(t / 90)) + 0.05 * Math.random();
+      }
+      // mouth
+      if (amp > 0.02){
+        const ry = Math.min(32, 2 + amp * 170);
+        mouthOpen.setAttribute('ry', ry.toFixed(1));
+        mouthOpen.setAttribute('cy', (8 + ry * 0.15).toFixed(1));
+        tongue.setAttribute('ry', Math.max(1, ry * 0.28).toFixed(1));
+        tongue.setAttribute('cy', (12 + ry * 0.55).toFixed(1));
+        mouthOpen.style.opacity = 1;
+        tongue.style.opacity = 1;
+        mouthCurve.style.opacity = 0;
+      } else {
+        mouthOpen.style.opacity = 0;
+        tongue.style.opacity = 0;
+        mouthCurve.style.opacity = 1;
+      }
+      // VU needle
+      const deg = -50 + Math.min(100, amp * 620);
+      needle.style.transform = 'rotate(' + deg.toFixed(1) + 'deg)';
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+</body>
+</html>
